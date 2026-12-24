@@ -77,43 +77,44 @@ class RetroChessFull:
             print(row_str + f"| {y}")
         print("  +-----------------+")
         print("    A B C D E F G H")
-        side_str = "Белые" if self.player_white else "Чёрные"
-        print(f"Игрок ({self.player_name}): {side_str} | Уровень: {self.level}\n")
+        side_str = "Whites" if self.player_white else "Blacks"
+        print(f"Игрок ({self.player_name}): {side_str} | Level: {self.level}\n")
 
     def print_instructions(self):
-        """Подпрограмма 3500"""
-        print("\n--- ИНСТРУКЦИЯ (ОРИГИНАЛ 1980) ---")
-        print("Специальные команды во время вашего хода:")
-        print("  K  - Рокировка в королевский фланг")
-        print("  Q  - Рокировка в ферзевый фланг")
-        print("  X  - Поменяться фигурами (перевернуть доску) и отдать ход компьютеру")
-        print("  S  - Режим автоигры (компьютер играет сам с собой; Ctrl+C для остановки)")
-        print("  M  - Режим редактирования доски (например: E4 C Q -> поставить ферзя компьютера на E4)")
-        print("  L  - Посмотреть или изменить уровень игры (1–24)")
-        print("  I  - Показать эту инструкцию")
-        print("  EXIT - Выход из программы")
-        print("Примечание: компьютер засчитает мат, если вы оставите своего короля под шахом.\n")
+        """Subroutine 3500"""
+        print("\n--- INSTRUCTIONS (1980 ORIGINAL) ---")
+        print("Special commands during your turn:")
+        print("  K  - Kingside castling")
+        print("  Q  - Queenside castling")
+        print("  X  - Swap sides (flip the board) and pass the turn to the computer")
+        print("  S  - Autoplay mode (computer plays against itself; Ctrl+C to stop)")
+        print("  M  - Board edit mode (e.g.: E4 C Q -> place computer's queen on E4)")
+        print("  L  - View or change skill level (1–24)")
+        print("  I  - Show these instructions")
+        print("  EXIT - Exit the program")
+        print("Note: the computer will call checkmate if you leave your king in check.\n")
+
 
     def modify_board(self):
         """Подпрограмма 3100: редактирование позиции"""
-        print("\n--- РЕЖИМ РЕДАКТИРОВАНИЯ ДОСКИ ---")
-        print("Формат: <Клетка> <Сторона: C-компьютер, P-игрок, E-очистить> <Фигура: S,P,N,B,R,Q,K>")
-        print("Пример: 'E4 C Q' (ферзь компьютера на E4), 'D2 E S' (очистить D2). Введите 'Z' для выхода.")
+        print("\n--- BOARD EDIT MODE ---")
+        print("Format: <Square> <Side: C-computer, P-player, E-empty> <Piece: S,P,N,B,R,Q,K>")
+        print("Example: 'E4 C Q' (computer's queen on E4), 'D2 E S' (clear D2). Enter 'Z' to exit.")
         piece_map = {"S": EMPTY, "P": PAWN, "N": KNIGHT, "B": BISHOP, "R": ROOK, "Q": QUEEN, "K": KING}
         while True:
             self.print_board()
             raw = input("MODIFY> ").strip().upper()
             if raw == "Z":
-                print("Выход из режима редактирования. Ход переходит к компьютеру.")
+                print("Exiting edit mode. Turn passes to the computer.")
                 return
             parts = raw.split()
             if len(parts) != 3:
-                print("Ошибка формата. Пример: E4 C Q или Z для выхода.")
+                print("Format error. Example: E4 C Q or Z to exit.")
                 continue
             sq, owner, p_code = parts[0], parts[1], parts[2]
             pos = self.parse_square(sq)
             if not pos or owner not in ("C", "P", "E") or p_code not in piece_map:
-                print("Неверные параметры.")
+                print("Invalid parameters.")
                 continue
             x, y = pos
             val = piece_map[p_code]
@@ -253,7 +254,8 @@ class RetroChessFull:
 
         return captured + b1 + b6
 
-    def computer_move(self):
+    def find_best_move(self):
+        """2-полуходовый поиск с отсечением B7! (строки 340–390). Без I/O."""
         best_score = -99.0
         best_move = None
 
@@ -280,17 +282,26 @@ class RetroChessFull:
             if cutoff:
                 break
 
+        return best_move, best_score, player_king_pos
+
+    def apply_engine_move(self, x1, y1, x2, y2):
+        """Исполняет ход компьютера, включая превращение в ферзя на 1-й горизонтали."""
+        captured = self.board[x2][y2]
+        self.board[x2][y2] = self.board[x1][y1]
+        self.board[x1][y1] = EMPTY
+        if self.board[x2][y2] == -PAWN and y2 == 1:
+            self.board[x2][y2] = -QUEEN
+        return captured
+
+    def computer_move(self):
+        best_move, best_score, player_king_pos = self.find_best_move()
+
         if best_score < -9 or best_move is None:
             print("КОМПЬЮТЕР: Я СДАЮСЬ (I CONCEED)!")
             return False
 
         x1, y1, x2, y2 = best_move
-        captured = self.board[x2][y2]
-        self.board[x2][y2] = self.board[x1][y1]
-        self.board[x1][y1] = EMPTY
-
-        if self.board[x2][y2] == -PAWN and y2 == 1:
-            self.board[x2][y2] = -QUEEN
+        captured = self.apply_engine_move(x1, y1, x2, y2)
 
         move_str = f"{chr(x1 + 64)}{y1} - {chr(x2 + 64)}{y2}"
         print(f"ХОД КОМПЬЮТЕРА: {move_str} (оценка: {best_score:.2f})")
@@ -304,6 +315,80 @@ class RetroChessFull:
             print("ШАХ!")
 
         return True
+
+    def clear_playfield(self):
+        self.board = [[0] * 10 for _ in range(10)]
+        for x in range(1, 9):
+            for y in range(1, 9):
+                self.board[x][y] = EMPTY
+
+    def set_fen(self, fen):
+        """Стандартная ориентация: белые > 0 снизу, чёрные < 0 сверху."""
+        fen_map = {
+            "P": PAWN, "N": KNIGHT, "B": BISHOP, "R": ROOK, "Q": QUEEN, "K": KING,
+            "p": -PAWN, "n": -KNIGHT, "b": -BISHOP, "r": -ROOK, "q": -QUEEN, "k": -KING,
+        }
+        parts = fen.split()
+        placement = parts[0] if parts else fen
+        self.clear_playfield()
+        ranks = placement.split("/")
+        if len(ranks) != 8:
+            raise ValueError("invalid FEN placement")
+        for rank_idx, rank in enumerate(ranks):
+            y = 8 - rank_idx
+            x = 1
+            for ch in rank:
+                if ch.isdigit():
+                    x += int(ch)
+                    continue
+                if ch not in fen_map or not (1 <= x <= 8):
+                    raise ValueError("invalid FEN piece")
+                self.board[x][y] = fen_map[ch]
+                x += 1
+            if x != 9:
+                raise ValueError("invalid FEN rank width")
+        return parts[1] if len(parts) > 1 else "w"
+
+    def apply_uci_move(self, move):
+        """Применяет UCI-ход в стандартной ориентации (рокировка, э.п., превращение)."""
+        move = move.strip().lower()
+        if len(move) < 4:
+            raise ValueError("invalid UCI move")
+        x1 = ord(move[0]) - 96
+        y1 = int(move[1])
+        x2 = ord(move[2]) - 96
+        y2 = int(move[3])
+        promo = move[4] if len(move) > 4 else ""
+        if not (1 <= x1 <= 8 and 1 <= y1 <= 8 and 1 <= x2 <= 8 and 1 <= y2 <= 8):
+            raise ValueError("invalid UCI coordinates")
+
+        piece = self.board[x1][y1]
+        promo_map = {"q": QUEEN, "r": ROOK, "b": BISHOP, "n": KNIGHT, "p": PAWN}
+
+        if abs(piece) == KING and abs(x2 - x1) == 2:
+            self.board[x2][y2] = piece
+            self.board[x1][y1] = EMPTY
+            if x2 > x1:
+                self.board[x1 + 1][y1] = self.board[8][y1]
+                self.board[8][y1] = EMPTY
+            else:
+                self.board[x1 - 1][y1] = self.board[1][y1]
+                self.board[1][y1] = EMPTY
+            return
+
+        if abs(piece) == PAWN and x1 != x2 and self.board[x2][y2] == EMPTY:
+            self.board[x2][y1] = EMPTY
+
+        self.board[x2][y2] = piece
+        self.board[x1][y1] = EMPTY
+
+        if promo in promo_map:
+            sign = -1 if piece < 0 else 1
+            self.board[x2][y2] = sign * promo_map[promo]
+        elif piece == PAWN and y2 == 8:
+            self.board[x2][y2] = QUEEN
+        elif piece == -PAWN and y2 == 1:
+            self.board[x2][y2] = -QUEEN
 
     def parse_square(self, s):
         if len(s) != 2:
@@ -360,7 +445,7 @@ class RetroChessFull:
                 self.print_board()
                 return  # Передаём ход компьютеру (строка 2930)
             if cmd == "S":
-                print("Включён режим SELF-PLAYING (нажмите Ctrl+C для прерывания)...")
+                print("SELF-PLAYING mode activated (press Ctrl+C to stop)...")
                 self.self_play = True
                 self.threshold = 3 * 0.3116351  # Строка 430 оригинала
                 self.flip_board()
@@ -371,12 +456,12 @@ class RetroChessFull:
             if cmd in ("K", "Q"):
                 if self.handle_castling(cmd):
                     return
-                print("Рокировка невозможна!")
+                print("Castling is impossible!")
                 continue
 
             parts = cmd.replace("-", " ").split()
             if len(parts) != 2:
-                print("Ошибка ввода. Укажите ход (например E2 E4) или команду.")
+                print("Input error. Enter a move (e.g., E2 E4) or a command.")
                 continue
 
             start = self.parse_square(parts[0])
@@ -398,7 +483,7 @@ class RetroChessFull:
             )
 
             if not en_passant and (x2, y2) not in self.get_pseudo_moves(x1, y1):
-                print("Невозможный ход.")
+                print("Invalid move.")
                 continue
 
             self.board[x2][y2] = self.board[x1][y1]
@@ -408,7 +493,7 @@ class RetroChessFull:
 
             if self.board[x2][y2] == PAWN and y2 == 8:
                 while True:
-                    promo = input("Превратить пешку в (P, N, B, R, Q): ").strip().upper()
+                    promo = input("Promote pawn to (P, N, B, R, Q): ").strip().upper()
                     promo_map = {"P": PAWN, "N": KNIGHT, "B": BISHOP, "R": ROOK, "Q": QUEEN}
                     if promo in promo_map:
                         self.board[x2][y2] = promo_map[promo]
@@ -434,24 +519,29 @@ class RetroChessFull:
                 if not self.computer_move():
                     break
         except KeyboardInterrupt:
-            print("\nИгра прервана пользователем.")
+            print("\nGame interrupted by user.")
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in ("uci", "--uci"):
+        from rakaska_uci import main as uci_main
+        uci_main()
+        sys.exit(0)
+
     print("==========================================================")
     print("       CHESS BY M. C. RAKASKA, IDES OF MARCH 1980         ")
     print("   ADAPTED BY S. W. HUGGINS, DEC 1981 (PYTHON FULL PORT)  ")
     print("==========================================================")
 
-    if input("Показать инструкцию? (Y/N): ").strip().upper().startswith("Y"):
+    if input("Show instructions? (Y/N): ").strip().upper().startswith("Y"):
         RetroChessFull().print_instructions()
 
-    name = input("Ваше имя: ").strip() or "HUMAN"
+    name = input("Your name: ").strip() or "HUMAN"
     try:
-        lvl = int(input("Уровень игры (1–24, по умолчанию 1): ") or 1)
+        lvl = int(input("Skill level (1–24, default 1): ") or 1)
     except ValueError:
         lvl = 1
-    is_white = input(f"Хотите играть белыми, {name}? (Y/N): ").strip().upper() != "N"
+    is_white = input(f"Do you want to play as White, {name}? (Y/N): ").strip().upper() != "N"
 
     game = RetroChessFull(player_name=name, level=lvl, player_white=is_white)
     game.play()
