@@ -253,8 +253,7 @@ class RetroChessFull:
 
         return captured + b1 + b6
 
-    def find_best_move(self):
-        """2-полуходовый поиск с отсечением B7! (строки 340–390). Без I/O."""
+    def computer_move(self):
         best_score = -99.0
         best_move = None
 
@@ -281,26 +280,17 @@ class RetroChessFull:
             if cutoff:
                 break
 
-        return best_move, best_score, player_king_pos
-
-    def apply_engine_move(self, x1, y1, x2, y2):
-        """Исполняет ход компьютера, включая превращение в ферзя на 1-й горизонтали."""
-        captured = self.board[x2][y2]
-        self.board[x2][y2] = self.board[x1][y1]
-        self.board[x1][y1] = EMPTY
-        if self.board[x2][y2] == -PAWN and y2 == 1:
-            self.board[x2][y2] = -QUEEN
-        return captured
-
-    def computer_move(self):
-        best_move, best_score, player_king_pos = self.find_best_move()
-
         if best_score < -9 or best_move is None:
             print("КОМПЬЮТЕР: Я СДАЮСЬ (I CONCEED)!")
             return False
 
         x1, y1, x2, y2 = best_move
-        captured = self.apply_engine_move(x1, y1, x2, y2)
+        captured = self.board[x2][y2]
+        self.board[x2][y2] = self.board[x1][y1]
+        self.board[x1][y1] = EMPTY
+
+        if self.board[x2][y2] == -PAWN and y2 == 1:
+            self.board[x2][y2] = -QUEEN
 
         move_str = f"{chr(x1 + 64)}{y1} - {chr(x2 + 64)}{y2}"
         print(f"ХОД КОМПЬЮТЕРА: {move_str} (оценка: {best_score:.2f})")
@@ -314,80 +304,6 @@ class RetroChessFull:
             print("ШАХ!")
 
         return True
-
-    def clear_playfield(self):
-        self.board = [[0] * 10 for _ in range(10)]
-        for x in range(1, 9):
-            for y in range(1, 9):
-                self.board[x][y] = EMPTY
-
-    def set_fen(self, fen):
-        """Стандартная ориентация: белые > 0 снизу, чёрные < 0 сверху."""
-        fen_map = {
-            "P": PAWN, "N": KNIGHT, "B": BISHOP, "R": ROOK, "Q": QUEEN, "K": KING,
-            "p": -PAWN, "n": -KNIGHT, "b": -BISHOP, "r": -ROOK, "q": -QUEEN, "k": -KING,
-        }
-        parts = fen.split()
-        placement = parts[0] if parts else fen
-        self.clear_playfield()
-        ranks = placement.split("/")
-        if len(ranks) != 8:
-            raise ValueError("invalid FEN placement")
-        for rank_idx, rank in enumerate(ranks):
-            y = 8 - rank_idx
-            x = 1
-            for ch in rank:
-                if ch.isdigit():
-                    x += int(ch)
-                    continue
-                if ch not in fen_map or not (1 <= x <= 8):
-                    raise ValueError("invalid FEN piece")
-                self.board[x][y] = fen_map[ch]
-                x += 1
-            if x != 9:
-                raise ValueError("invalid FEN rank width")
-        return parts[1] if len(parts) > 1 else "w"
-
-    def apply_uci_move(self, move):
-        """Применяет UCI-ход в стандартной ориентации (рокировка, э.п., превращение)."""
-        move = move.strip().lower()
-        if len(move) < 4:
-            raise ValueError("invalid UCI move")
-        x1 = ord(move[0]) - 96
-        y1 = int(move[1])
-        x2 = ord(move[2]) - 96
-        y2 = int(move[3])
-        promo = move[4] if len(move) > 4 else ""
-        if not (1 <= x1 <= 8 and 1 <= y1 <= 8 and 1 <= x2 <= 8 and 1 <= y2 <= 8):
-            raise ValueError("invalid UCI coordinates")
-
-        piece = self.board[x1][y1]
-        promo_map = {"q": QUEEN, "r": ROOK, "b": BISHOP, "n": KNIGHT, "p": PAWN}
-
-        if abs(piece) == KING and abs(x2 - x1) == 2:
-            self.board[x2][y2] = piece
-            self.board[x1][y1] = EMPTY
-            if x2 > x1:
-                self.board[x1 + 1][y1] = self.board[8][y1]
-                self.board[8][y1] = EMPTY
-            else:
-                self.board[x1 - 1][y1] = self.board[1][y1]
-                self.board[1][y1] = EMPTY
-            return
-
-        if abs(piece) == PAWN and x1 != x2 and self.board[x2][y2] == EMPTY:
-            self.board[x2][y1] = EMPTY
-
-        self.board[x2][y2] = piece
-        self.board[x1][y1] = EMPTY
-
-        if promo in promo_map:
-            sign = -1 if piece < 0 else 1
-            self.board[x2][y2] = sign * promo_map[promo]
-        elif piece == PAWN and y2 == 8:
-            self.board[x2][y2] = QUEEN
-        elif piece == -PAWN and y2 == 1:
-            self.board[x2][y2] = -QUEEN
 
     def parse_square(self, s):
         if len(s) != 2:
@@ -522,11 +438,6 @@ class RetroChessFull:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] in ("uci", "--uci"):
-        from rakaska_uci import main as uci_main
-        uci_main()
-        sys.exit(0)
-
     print("==========================================================")
     print("       CHESS BY M. C. RAKASKA, IDES OF MARCH 1980         ")
     print("   ADAPTED BY S. W. HUGGINS, DEC 1981 (PYTHON FULL PORT)  ")
