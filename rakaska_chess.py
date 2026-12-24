@@ -1,7 +1,7 @@
 ﻿import sys
 import time
 
-# Коды фигур (совпадают с их весом в оригинале)
+# Piece weights (same as the original)
 EMPTY = 1
 PAWN = 2
 KNIGHT = 4
