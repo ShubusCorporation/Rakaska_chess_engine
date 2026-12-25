@@ -297,22 +297,22 @@ class RetroChessFull:
         best_move, best_score, player_king_pos = self.find_best_move()
 
         if best_score < -9 or best_move is None:
-            print("КОМПЬЮТЕР: Я СДАЮСЬ (I CONCEED)!")
+            print("COMPUTER: I CONCEED!")
             return False
 
         x1, y1, x2, y2 = best_move
         captured = self.apply_engine_move(x1, y1, x2, y2)
 
         move_str = f"{chr(x1 + 64)}{y1} - {chr(x2 + 64)}{y2}"
-        print(f"ХОД КОМПЬЮТЕРА: {move_str} (оценка: {best_score:.2f})")
+        print(f"COMPUTER'S MOVE: {move_str} (evaluation: {best_score:.2f})")
 
         if captured == KING:
             self.print_board()
-            print(f"МАТ {self.player_name}!")
+            print(f"MATE {self.player_name}!")
             return False
 
         if player_king_pos in self.get_pseudo_moves(x2, y2):
-            print("ШАХ!")
+            print("CHECK!")
 
         return True
 
@@ -528,10 +528,14 @@ if __name__ == "__main__":
         uci_main()
         sys.exit(0)
 
-    print("==========================================================")
+    border = "═" * 80
+    print(border)
     print("       CHESS BY M. C. RAKASKA, IDES OF MARCH 1980         ")
     print("   ADAPTED BY S. W. HUGGINS, DEC 1981 (PYTHON FULL PORT)  ")
-    print("==========================================================")
+    print("\n\n" + " " * 38 + "IPCO")
+    print("\n\n" + " " * 24 + "PERSONAL COMPUTER OWNERS GROUP")
+    print("\n\n" + " " * 18 + "p.o. box 10426, pittsburgh, pennsylvania 15234")
+    print(border)
 
     if input("Show instructions? (Y/N): ").strip().upper().startswith("Y"):
         RetroChessFull().print_instructions()
@@ -545,4 +549,3 @@ if __name__ == "__main__":
 
     game = RetroChessFull(player_name=name, level=lvl, player_white=is_white)
     game.play()
-
