@@ -12,7 +12,6 @@ from rakaska_chess import (
     ROOK,
     RetroChessFull,
 )
-
 from tests.conftest import (
     KIWIPETE_FEN,
     POSITION3_FEN,
@@ -27,7 +26,6 @@ from tests.conftest import (
     side_pseudo_moves,
     snapshot_board,
 )
-
 
 # Official perft(startpos) through depth 3 matches this engine's pseudo-legal
 # generator because no side can leave its king in check that early, and
@@ -274,7 +272,7 @@ def test_search_mate_in_two_position_returns_legal_move(game):
 
 
 def test_search_startpos_returns_pseudo_legal_computer_move(startpos):
-    move, score, _ = startpos.find_best_move()
+    move, _, _ = startpos.find_best_move()
     assert move is not None
     assert move in side_pseudo_moves(startpos, white=False)
     x1, y1, x2, y2 = move

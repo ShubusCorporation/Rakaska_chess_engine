@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Minimal UCI wrapper around RetroChessFull.
 
 The engine always plays as negative pieces moving top-to-bottom.

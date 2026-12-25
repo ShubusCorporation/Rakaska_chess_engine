@@ -1,0 +1,18 @@
+image: python:3.11-slim
+
+stages:
+  - check
+
+lint_and_test:
+  stage: check
+  before_script:
+    - python -m pip install --upgrade pip
+    - if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+    - pip install pytest ruff
+  script:
+    - ruff check .
+    - ruff format --check .
+    - python -m pytest -v
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"

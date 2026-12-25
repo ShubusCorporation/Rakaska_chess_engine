@@ -1,4 +1,6 @@
-﻿import sys
+#!/usr/bin/env python3
+
+import sys
 import time
 
 # Piece weights (same as the original)
@@ -205,9 +207,8 @@ class RetroChessFull:
     def is_square_defended_by_computer(self, tx, ty):
         for cx in range(1, 9):
             for cy in range(1, 9):
-                if self.board[cx][cy] < 0:
-                    if (tx, ty) in self.get_pseudo_moves(cx, cy):
-                        return True
+                if self.board[cx][cy] < 0 and (tx, ty) in self.get_pseudo_moves(cx, cy):
+                    return True
         return False
 
     def evaluate_move(self, x1, y1, x2, y2, player_king_pos):
@@ -238,8 +239,7 @@ class RetroChessFull:
                                         penalty = 0
                                     self.board[px][py] = attacker
                                     self.board[rx][ry] = saved_target
-                                if penalty < b1:
-                                    b1 = penalty
+                                b1 = min(b1, penalty)
 
         if player_king_pos in self.get_pseudo_moves(x2, y2):
             b1 += 1

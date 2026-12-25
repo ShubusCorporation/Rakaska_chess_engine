@@ -61,10 +61,7 @@ def side_pseudo_moves(game, white):
     for x in range(1, 9):
         for y in range(1, 9):
             piece = game.board[x][y]
-            if white and piece > EMPTY:
-                for nx, ny in game.get_pseudo_moves(x, y):
-                    moves.append((x, y, nx, ny))
-            elif (not white) and piece < 0:
+            if white and piece > EMPTY or (not white) and piece < 0:
                 for nx, ny in game.get_pseudo_moves(x, y):
                     moves.append((x, y, nx, ny))
     return moves

@@ -17,8 +17,7 @@ from rakaska_uci import (
 )
 from tests.conftest import KIWIPETE_FEN, board_key, fen_placement
 
-
-BESTMOVE_RE = re.compile(r"^bestmove (0000|[a-h][1-8][a-h][1-8][qrbn]?)$", re.M)
+BESTMOVE_RE = re.compile(r"^bestmove (0000|[a-h][1-8][a-h][1-8][qrbn]?)$", re.MULTILINE)
 
 
 @pytest.fixture
