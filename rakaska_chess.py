@@ -14,9 +14,20 @@ KING = 99
 
 PIECE_CHARS = {
     EMPTY: ".",
-    PAWN: "P", KNIGHT: "N", BISHOP: "B", ROOK: "R", QUEEN: "Q", KING: "K",
-    -PAWN: "p", -KNIGHT: "n", -BISHOP: "b", -ROOK: "r", -QUEEN: "q", -KING: "k"
+    PAWN: "P",
+    KNIGHT: "N",
+    BISHOP: "B",
+    ROOK: "R",
+    QUEEN: "Q",
+    KING: "K",
+    -PAWN: "p",
+    -KNIGHT: "n",
+    -BISHOP: "b",
+    -ROOK: "r",
+    -QUEEN: "q",
+    -KING: "k",
 }
+
 
 class RetroChessFull:
     def __init__(self, player_name="HUMAN", level=1, player_white=True):
@@ -94,15 +105,28 @@ class RetroChessFull:
         print("  L  - View or change skill level (1–24)")
         print("  I  - Show these instructions")
         print("  EXIT - Exit the program")
-        print("Note: the computer will call checkmate if you leave your king in check.\n")
-
+        print(
+            "Note: the computer will call checkmate if you leave your king in check.\n"
+        )
 
     def modify_board(self):
         """Подпрограмма 3100: редактирование позиции"""
         print("\n--- BOARD EDIT MODE ---")
-        print("Format: <Square> <Side: C-computer, P-player, E-empty> <Piece: S,P,N,B,R,Q,K>")
-        print("Example: 'E4 C Q' (computer's queen on E4), 'D2 E S' (clear D2). Enter 'Z' to exit.")
-        piece_map = {"S": EMPTY, "P": PAWN, "N": KNIGHT, "B": BISHOP, "R": ROOK, "Q": QUEEN, "K": KING}
+        print(
+            "Format: <Square> <Side: C-computer, P-player, E-empty> <Piece: S,P,N,B,R,Q,K>"
+        )
+        print(
+            "Example: 'E4 C Q' (computer's queen on E4), 'D2 E S' (clear D2). Enter 'Z' to exit."
+        )
+        piece_map = {
+            "S": EMPTY,
+            "P": PAWN,
+            "N": KNIGHT,
+            "B": BISHOP,
+            "R": ROOK,
+            "Q": QUEEN,
+            "K": KING,
+        }
         while True:
             self.print_board()
             raw = input("MODIFY> ").strip().upper()
@@ -164,7 +188,16 @@ class RetroChessFull:
                     ny += dy
 
         if abs_p == KNIGHT:
-            for dx, dy in [(2, 1), (2, -1), (-2, 1), (-2, -1), (1, 2), (1, -2), (-1, 2), (-1, -2)]:
+            for dx, dy in [
+                (2, 1),
+                (2, -1),
+                (-2, 1),
+                (-2, -1),
+                (1, 2),
+                (1, -2),
+                (-1, 2),
+                (-1, -2),
+            ]:
                 nx, ny = x + dx, y + dy
                 if 1 <= nx <= 8 and 1 <= ny <= 8:
                     target = self.board[nx][ny]
@@ -325,8 +358,18 @@ class RetroChessFull:
     def set_fen(self, fen):
         """Стандартная ориентация: белые > 0 снизу, чёрные < 0 сверху."""
         fen_map = {
-            "P": PAWN, "N": KNIGHT, "B": BISHOP, "R": ROOK, "Q": QUEEN, "K": KING,
-            "p": -PAWN, "n": -KNIGHT, "b": -BISHOP, "r": -ROOK, "q": -QUEEN, "k": -KING,
+            "P": PAWN,
+            "N": KNIGHT,
+            "B": BISHOP,
+            "R": ROOK,
+            "Q": QUEEN,
+            "K": KING,
+            "p": -PAWN,
+            "n": -KNIGHT,
+            "b": -BISHOP,
+            "r": -ROOK,
+            "q": -QUEEN,
+            "k": -KING,
         }
         parts = fen.split()
         placement = parts[0] if parts else fen
@@ -422,7 +465,11 @@ class RetroChessFull:
 
     def human_move(self):
         while True:
-            cmd = input(f"ХОД {self.player_name} (E2 E4 или K, Q, X, S, M, L, I, EXIT): ").strip().upper()
+            cmd = (
+                input(f"ХОД {self.player_name} (E2 E4 или K, Q, X, S, M, L, I, EXIT): ")
+                .strip()
+                .upper()
+            )
             if cmd == "EXIT":
                 sys.exit(0)
             if cmd == "I":
@@ -478,8 +525,11 @@ class RetroChessFull:
                 continue
 
             en_passant = (
-                self.board[x1][y1] == PAWN and y1 == 5 and y2 == 6
-                and self.board[x2][y2] == EMPTY and abs(x2 - x1) == 1
+                self.board[x1][y1] == PAWN
+                and y1 == 5
+                and y2 == 6
+                and self.board[x2][y2] == EMPTY
+                and abs(x2 - x1) == 1
             )
 
             if not en_passant and (x2, y2) not in self.get_pseudo_moves(x1, y1):
@@ -494,7 +544,13 @@ class RetroChessFull:
             if self.board[x2][y2] == PAWN and y2 == 8:
                 while True:
                     promo = input("Promote pawn to (P, N, B, R, Q): ").strip().upper()
-                    promo_map = {"P": PAWN, "N": KNIGHT, "B": BISHOP, "R": ROOK, "Q": QUEEN}
+                    promo_map = {
+                        "P": PAWN,
+                        "N": KNIGHT,
+                        "B": BISHOP,
+                        "R": ROOK,
+                        "Q": QUEEN,
+                    }
                     if promo in promo_map:
                         self.board[x2][y2] = promo_map[promo]
                         break
@@ -525,6 +581,7 @@ class RetroChessFull:
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] in ("uci", "--uci"):
         from rakaska_uci import main as uci_main
+
         uci_main()
         sys.exit(0)
 
@@ -545,7 +602,9 @@ if __name__ == "__main__":
         lvl = int(input("Skill level (1–24, default 1): ") or 1)
     except ValueError:
         lvl = 1
-    is_white = input(f"Do you want to play as White, {name}? (Y/N): ").strip().upper() != "N"
+    is_white = (
+        input(f"Do you want to play as White, {name}? (Y/N): ").strip().upper() != "N"
+    )
 
     game = RetroChessFull(player_name=name, level=lvl, player_white=is_white)
     game.play()

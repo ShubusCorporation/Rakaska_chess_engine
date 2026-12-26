@@ -64,7 +64,7 @@ def _parse_position(line):
         fen = " ".join(fen_tokens) if fen_tokens else STARTPOS_FEN
     else:
         return STARTPOS_FEN, []
-    moves = tokens[i + 1:] if i < len(tokens) and tokens[i] == "moves" else []
+    moves = tokens[i + 1 :] if i < len(tokens) and tokens[i] == "moves" else []
     return fen, moves
 
 
@@ -84,7 +84,9 @@ class UCIEngine:
         self.game.set_level(level, initial=initial)
 
     def new_game(self):
-        self.game = RetroChessFull(player_name="UCI", level=self.skill, player_white=True)
+        self.game = RetroChessFull(
+            player_name="UCI", level=self.skill, player_white=True
+        )
         self.inverted = False
 
     def set_position(self, line):
