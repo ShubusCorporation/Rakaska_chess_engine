@@ -18,12 +18,13 @@
 
 repos:
   # Official Ruff repository providing pre-commit hooks
-  - repo: https://github.com/astral-sh/ruff-pre-commit
+  - repo: local 
 
-    # Must be an exact Git tag or commit SHA.
+    # When using repo: https://github.com/astral-sh/ruff-pre-commit
+    # rev: v0.17.8
+    # Must be an exact clearGit tag or commit SHA.
     # Keep aligned with the Ruff version in requirements-dev.txt when
-    # consistent linting and formatting behavior is desired.
-    rev: v0.17.8
+    # consistent linting and formatting behavior is desired.  
 
     hooks:
       # 1. Code formatter
@@ -31,16 +32,24 @@ repos:
       # Automatically formats Python files according to Ruff configuration
       # in pyproject.toml.
       - id: ruff-format
+        name: Ruff Format
+        entry: ruff format
+        language: system
+        types: [python]
+        stages: [pre-commit]
 
       # 2. Linter with automatic fixes
       # Equivalent to: ruff check --fix
       # Automatically fixes supported lint issues (e.g. unused imports).
       # Remaining unfixable lint issues cause the hook to fail.
       - id: ruff-check
-        args: [--fix]
+        name: Ruff Check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+        stages: [pre-commit]
 
-  - repo: local
-    hooks:
+      #3. Test before push.
       - id: pytest
         name: Run pytest
         entry: pytest -v
