@@ -10,9 +10,10 @@
 #   2. pre-commit install
 #
 # Useful commands:
-#   - pre-commit run --all-files  -> Run all hooks across the entire repository
-#   - pre-commit autoupdate       -> Update hook revisions to their latest versions
-#   - git commit --no-verify      -> Skip pre-commit hooks for a commit
+#   - pre-commit run --all-files -> Run all hooks across the entire repository
+#   - pre-commit autoupdate      -> Update hook revisions to their latest versions
+#   - git commit --no-verify     -> Skip pre-commit hooks for a commit
+#   - pre-commit clean           -> Clear cached hook environments (useful when troubleshooting, reinstall not needed)
 # ==============================================================================
 
 repos:
@@ -37,3 +38,13 @@ repos:
       # Remaining unfixable lint issues cause the hook to fail.
       - id: ruff-check
         args: [--fix]
+
+  - repo: local
+    hooks:
+      - id: pytest
+        name: Run pytest
+        entry: pytest -v
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

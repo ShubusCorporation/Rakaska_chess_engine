@@ -1,0 +1,38 @@
+# ==============================================================================
+# Pre-commit Maintenance Cheat Sheet
+# ==============================================================================
+#
+# Run all hooks against all files:
+#   pre-commit run --all-files
+#
+# Run hooks only on staged files:
+#   pre-commit run
+#
+# Install Git hooks (first-time setup or after removing .git/hooks/pre-commit):
+#   pre-commit install
+#
+# Update hook versions to their latest available releases:
+#   pre-commit autoupdate
+#
+# Clear cached hook environments (useful when troubleshooting):
+#   pre-commit clean
+#
+# After modifying .pre-commit-config.yaml:
+#   No reinstallation is normally required.
+#   Simply run: pre-commit run --all-files
+#
+# If hooks automatically modify files:
+#   1. Review the changes: git diff
+#   2. Run checks again: pre-commit run --all-files
+#   3. Stage the modified files: git add .
+#   4. Commit your changes: git commit
+#
+# Skip all Git hooks for a single commit (emergency use only):
+#   git commit --no-verify
+#
+# Note:
+#   pre-commit install installs the Git hook script.
+#   The hook configuration is read dynamically when hooks are executed.
+#   Changing hook definitions or arguments does not normally require
+#   reinstalling Git hooks or clearing the cache.
+# ==============================================================================
