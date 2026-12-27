@@ -84,9 +84,7 @@ class UCIEngine:
         self.game.set_level(level, initial=initial)
 
     def new_game(self):
-        self.game = RetroChessFull(
-            player_name="UCI", level=self.skill, player_white=True
-        )
+        self.game = RetroChessFull(player_name="UCI", level=self.skill, player_white=True)
         self.inverted = False
 
     def set_position(self, line):

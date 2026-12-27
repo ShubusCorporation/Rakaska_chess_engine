@@ -1,0 +1,46 @@
+# ==============================================================================
+# pyproject.toml
+# ==============================================================================
+# Standardized configuration file for Python projects (defined by PEP 518 & 621).
+# Acts as a single source of truth for project metadata and development tools.
+#
+# Currently used by:
+#   - Ruff (linter & code formatter) -> configured under [tool.ruff.*]
+#   - IDE / Editors (VS Code, PyCharm) -> automatically read settings from here
+#
+# Can also be used by other tools in the future (e.g., pytest, mypy, build systems).
+# ==============================================================================
+
+[tool.ruff]
+# Maximum allowed line length before wrapping (88 is the Black/Ruff default; 100-120 is also common)
+line-length = 120
+
+# Target Python version used by Ruff to suggest modern syntax upgrades and avoid unsupported features
+target-version = "py310"
+
+# Directories and files to exclude from linting and formatting
+exclude = [
+    ".git",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+]
+
+[tool.ruff.lint]
+# Rule sets enabled for linting:
+#   E  - pycodestyle errors (basic PEP 8 style errors)
+#   F  - Pyflakes (unused imports, undefined variables, logic bugs)
+#   I  - isort (automatic import sorting and grouping)
+#   UP - pyupgrade (modernizes Python syntax to match target-version)
+select = ["E", "F", "I", "UP"]
+
+# Specific rules to ignore (leave empty unless a rule conflicts with your style)
+ignore = []
+
+[tool.ruff.format]
+# Use double quotes (") for strings instead of single quotes (')
+quote-style = "double"
+
+# Indent code with spaces rather than tabs
+indent-style = "space"

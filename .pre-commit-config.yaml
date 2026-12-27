@@ -1,0 +1,39 @@
+# ==============================================================================
+# .pre-commit-config.yaml
+# ==============================================================================
+# Configuration file for the 'pre-commit' framework (https://pre-commit.com).
+# Defines automated code-quality checks and fixes that run before every
+# Git commit.
+#
+# Setup for new environments:
+#   1. pip install -r requirements-dev.txt
+#   2. pre-commit install
+#
+# Useful commands:
+#   - pre-commit run --all-files  -> Run all hooks across the entire repository
+#   - pre-commit autoupdate       -> Update hook revisions to their latest versions
+#   - git commit --no-verify      -> Skip pre-commit hooks for a commit
+# ==============================================================================
+
+repos:
+  # Official Ruff repository providing pre-commit hooks
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+
+    # Must be an exact Git tag or commit SHA.
+    # Keep aligned with the Ruff version in requirements-dev.txt when
+    # consistent linting and formatting behavior is desired.
+    rev: v0.17.8
+
+    hooks:
+      # 1. Code formatter
+      # Equivalent to: ruff format
+      # Automatically formats Python files according to Ruff configuration
+      # in pyproject.toml.
+      - id: ruff-format
+
+      # 2. Linter with automatic fixes
+      # Equivalent to: ruff check --fix
+      # Automatically fixes supported lint issues (e.g. unused imports).
+      # Remaining unfixable lint issues cause the hook to fail.
+      - id: ruff-check
+        args: [--fix]

@@ -96,9 +96,7 @@ def test_position_startpos_moves(engine):
     engine.set_position("position startpos moves e2e4 e7e5")
     assert engine.inverted is True  # White to move after two plies
     # After the 180° flip, original e4/e5 pawns sit on the computer side.
-    assert any(
-        engine.game.board[x][y] == -PAWN for x in range(1, 9) for y in range(1, 9)
-    )
+    assert any(engine.game.board[x][y] == -PAWN for x in range(1, 9) for y in range(1, 9))
 
 
 def test_position_fen_with_moves(engine):
