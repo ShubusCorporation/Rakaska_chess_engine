@@ -88,8 +88,9 @@ def test_side_to_move(fen_side, move_count, expected):
 
 def test_position_startpos(engine):
     engine.set_position("position startpos")
-    assert fen_placement(engine.game) == STARTPOS_FEN.split()[0]
     assert engine.inverted is True  # White to move → board is rotated for search
+    engine.game.flip_board()
+    assert fen_placement(engine.game) == STARTPOS_FEN.split()[0]
 
 
 def test_position_startpos_moves(engine):
@@ -100,9 +101,9 @@ def test_position_startpos_moves(engine):
 
 
 def test_position_fen_with_moves(engine):
-    engine.set_position(f"position fen {KIWIPETE_FEN} moves e2e4")
+    engine.set_position(f"position fen {KIWIPETE_FEN} moves a2a4")
     assert engine.inverted is False  # Black to move
-    assert engine.game.board[5][4] == PAWN
+    assert engine.game.board[1][4] == PAWN
 
 
 def test_go_depth_2_emits_info_and_bestmove(engine, monkeypatch):

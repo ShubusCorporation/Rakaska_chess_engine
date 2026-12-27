@@ -367,10 +367,23 @@ class RetroChessFull:
         }
         parts = fen.split()
         placement = parts[0] if parts else fen
-        self.clear_playfield()
+        turn = parts[1] if len(parts) > 1 else "w"
+
+        if turn not in ("w", "b"):
+            raise ValueError("invalid FEN active color")
+
+        if placement.count("K") > 1 or placement.count("k") > 1:
+            raise ValueError("invalid king count")
+
         ranks = placement.split("/")
         if len(ranks) != 8:
-            raise ValueError("invalid FEN placement")
+            raise ValueError("invalid FEN rank count")
+
+        if any(p in ranks[0] or p in ranks[7] for p in ("P", "p")):
+            raise ValueError("invalid FEN pawn placement")
+
+        self.clear_playfield()
+
         for rank_idx, rank in enumerate(ranks):
             y = 8 - rank_idx
             x = 1

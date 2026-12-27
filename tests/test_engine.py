@@ -153,9 +153,10 @@ def test_promotion_via_uci_and_auto_queen(game):
     game.apply_uci_move("e7e8n")
     assert game.board[5][8] == KNIGHT
 
-    game.set_fen("k6K/4p3/8/8/8/8/8/8 b - - 0 1")
+    game.set_fen("k6K/8/8/8/8/8/4p3/8 b - - 0 1")
     game.apply_uci_move("e2e1r")
     assert game.board[5][1] == -ROOK
+    assert game.board[5][2] == EMPTY
 
 
 @pytest.mark.parametrize(

@@ -120,14 +120,14 @@ def handle(engine, line):
         _out("readyok")
     elif line == "ucinewgame":
         engine.new_game()
-    elif line.startswith("setoption"):
+    elif line.startswith("setoption "):
         lower = line.lower()
         if "skill level" in lower and "value" in lower:
             value = line.split("value", 1)[1].strip()
             engine.set_skill(value, initial=True)
-    elif line.startswith("position"):
+    elif line.startswith("position "):
         engine.set_position(line)
-    elif line.startswith("go"):
+    elif line.startswith("go ") or line == "go":
         engine.go()
     elif line == "quit":
         return False
