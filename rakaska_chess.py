@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""Python port of the 1980/1981 BASIC chess engine by M. C. Rakaska and S. W. Huggins.
+
+This module implements the RetroChessFull engine, preserving the original
+board representation (1-indexed 10x10 mailbox with 0-padding), piece weight
+encoding, pseudo-legal move generation, 2-ply heuristic search with alpha-like
+threshold cutoffs, and interactive terminal commands.
+"""
 
 import sys
 import time
@@ -30,7 +37,29 @@ PIECE_CHARS = {
 
 
 class RetroChessFull:
+    """Retro chess engine implementing the 1981 BASIC chess program logic.
+
+    In interactive mode, the board is always oriented from the human player's
+    perspective at the bottom (rank 1), with human pieces represented by positive
+    integers (> EMPTY) and computer pieces by negative integers (< 0).
+
+    Attributes:
+        player_name (str): Display name of the human player (truncated to 9 chars).
+        board (list[list[int]]): 10x10 board array where valid squares are [1..8][1..8].
+        player_white (bool): True if the human player controls the White pieces.
+        self_play (bool): True when the engine is in computer-vs-computer mode.
+        level (int): Current AI skill level (typically 1–24).
+        threshold (float): Evaluation score cutoff used to terminate search early.
+    """
+
     def __init__(self, player_name="HUMAN", level=1, player_white=True):
+        """Initializes a new RetroChessFull game instance.
+
+        Args:
+            player_name (str, optional): Human player's name. Defaults to "HUMAN".
+            level (int, optional): Initial difficulty level. Defaults to 1.
+            player_white (bool, optional): Whether the human plays White. Defaults to True.
+        """
         self.player_name = player_name[:9] if player_name else "HUMAN"
         self.board = [[0] * 10 for _ in range(10)]
         self.player_white = player_white
@@ -39,6 +68,16 @@ class RetroChessFull:
         self.setup_board()
 
     def set_level(self, level, initial=False):
+        """Sets the AI skill level and calculates the search cutoff threshold.
+
+        Mirrors original BASIC line 310 (initial setup) and line 3360 (in-game
+        level change via the 'L' command).
+
+        Args:
+            level (int): Desired skill level (clamped to a minimum of 1).
+            initial (bool, optional): True if called during game startup, which adds
+                the original fixed pseudo-random offset (0.3116351 / 2). Defaults to False.
+        """
         if level <= 0:
             level = 1
         self.level = level
@@ -52,6 +91,12 @@ class RetroChessFull:
             self.threshold = level / 2.0
 
     def setup_board(self):
+        """Resets the board to the standard starting chess position.
+
+        If the human player chooses Black (`player_white` is False), the King
+        and Queen positions are swapped on ranks 1 and 8 to preserve the rotated
+        perspective (mirrors original BASIC lines 1110 and 3800).
+        """
         back_rank = [ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK]
         for x in range(1, 9):
             self.board[x][8] = -back_rank[x - 1]
@@ -67,7 +112,11 @@ class RetroChessFull:
             self.board[4][8], self.board[5][8] = -KING, -QUEEN
 
     def flip_board(self):
-        """Команда 'X' и основа режима 'S' (строка 3800)"""
+        """Rotates the board 180 degrees and inverts piece ownership signs.
+
+        Used by the 'X' command to swap sides and as the core step of 'S'
+        self-play mode (mirrors original BASIC line 3800).
+        """
         new_board = [[0] * 10 for _ in range(10)]
         for x in range(1, 9):
             for y in range(1, 9):
@@ -77,6 +126,7 @@ class RetroChessFull:
         self.player_white = not self.player_white
 
     def print_board(self):
+        """Prints the current ASCII board, player info, and skill level to stdout."""
         print("\n    A B C D E F G H")
         print("  +-----------------+")
         for y in range(8, 0, -1):
@@ -94,7 +144,7 @@ class RetroChessFull:
         print(f"Игрок ({self.player_name}): {side_str} | Level: {self.level}\n")
 
     def print_instructions(self):
-        """Subroutine 3500"""
+        """Prints original 1980 game instructions and special turn commands (Subroutine 3500)."""
         print("\n--- INSTRUCTIONS (1980 ORIGINAL) ---")
         print("Special commands during your turn:")
         print("  K  - Kingside castling")
@@ -108,7 +158,12 @@ class RetroChessFull:
         print("Note: the computer will call checkmate if you leave your king in check.\n")
 
     def modify_board(self):
-        """Подпрограмма 3100: редактирование позиции"""
+        """Runs the interactive board editor loop (Subroutine 3100).
+
+        Allows placing or clearing pieces via '<Square> <Side> <Piece>' commands
+        until 'Z' is entered, at which point control returns and the turn passes
+        to the computer.
+        """
         print("\n--- BOARD EDIT MODE ---")
         print("Format: <Square> <Side: C-computer, P-player, E-empty> <Piece: S,P,N,B,R,Q,K>")
         print("Example: 'E4 C Q' (computer's queen on E4), 'D2 E S' (clear D2). Enter 'Z' to exit.")
@@ -146,7 +201,18 @@ class RetroChessFull:
                 self.board[x][y] = val
 
     def get_pseudo_moves(self, x, y):
-        """Генерация псевдо-легальных ходов (строки 510–790)"""
+        """Generates pseudo-legal destination squares for the piece at (x, y).
+
+        Does not filter out moves that leave the moving side's king in check, nor
+        does it include castling or en passant (mirrors original BASIC lines 510–790).
+
+        Args:
+            x (int): File coordinate (1–8).
+            y (int): Rank coordinate (1–8).
+
+        Returns:
+            list[tuple[int, int]]: List of reachable (nx, ny) target coordinates.
+        """
         piece = self.board[x][y]
         abs_p = abs(piece)
         moves = []
@@ -232,6 +298,15 @@ class RetroChessFull:
         return moves
 
     def is_square_defended_by_computer(self, tx, ty):
+        """Checks whether any computer piece pseudo-legally attacks square (tx, ty).
+
+        Args:
+            tx (int): Target file coordinate (1–8).
+            ty (int): Target rank coordinate (1–8).
+
+        Returns:
+            bool: True if at least one computer piece (< 0) can reach (tx, ty).
+        """
         for cx in range(1, 9):
             for cy in range(1, 9):
                 if self.board[cx][cy] < 0 and (tx, ty) in self.get_pseudo_moves(cx, cy):
@@ -239,7 +314,24 @@ class RetroChessFull:
         return False
 
     def evaluate_move(self, x1, y1, x2, y2, player_king_pos):
-        """Формула G! = P + B1 + B6! (строки 940–980)"""
+        """Evaluates a candidate computer move using the original heuristic formula.
+
+        Computes `G! = P + B1 + B6!` (mirrors original BASIC lines 940–980),
+        combining immediate capture material (`captured`), worst-case 1-ply
+        player counter-threat penalty plus check bonus (`b1`), and positional
+        centralization/king-proximity bonus (`b6`).
+
+        Args:
+            x1 (int): Origin file (1–8).
+            y1 (int): Origin rank (1–8).
+            x2 (int): Destination file (1–8).
+            y2 (int): Destination rank (1–8).
+            player_king_pos (tuple[int, int] | None): Current (x, y) coordinates of
+                the player's king, or None if absent.
+
+        Returns:
+            float: Heuristic score for the move (higher is better for the computer).
+        """
         captured = self.board[x2][y2]
         moving_piece = self.board[x1][y1]
 
@@ -282,7 +374,19 @@ class RetroChessFull:
         return captured + b1 + b6
 
     def find_best_move(self):
-        """2-полуходовый поиск с отсечением B7! (строки 340–390). Без I/O."""
+        """Searches for the computer's best move with early threshold cutoff (B7!).
+
+        Iterates through all computer pieces (< 0) and evaluates candidate moves,
+        terminating immediately if a move reaches `self.threshold` (mirrors
+        original BASIC lines 340–390). Performs no console I/O.
+
+        Returns:
+            tuple[tuple[int, int, int, int] | None, float, tuple[int, int] | None]:
+                A 3-tuple containing:
+                - best_move: `(x1, y1, x2, y2)` coordinates, or None if no moves exist.
+                - best_score: Evaluation score of `best_move` (defaults to -99.0).
+                - player_king_pos: `(x, y)` coordinates of the human king, or None.
+        """
         best_score = -99.0
         best_move = None
 
@@ -312,7 +416,17 @@ class RetroChessFull:
         return best_move, best_score, player_king_pos
 
     def apply_engine_move(self, x1, y1, x2, y2):
-        """Исполняет ход компьютера, включая превращение в ферзя на 1-й горизонтали."""
+        """Executes a computer move on the board, including auto-promotion to Queen.
+
+        Args:
+            x1 (int): Origin file (1–8).
+            y1 (int): Origin rank (1–8).
+            x2 (int): Destination file (1–8).
+            y2 (int): Destination rank (1–8).
+
+        Returns:
+            int: The piece value previously occupying `(x2, y2)` (EMPTY if uncaptured).
+        """
         captured = self.board[x2][y2]
         self.board[x2][y2] = self.board[x1][y1]
         self.board[x1][y1] = EMPTY
@@ -321,6 +435,14 @@ class RetroChessFull:
         return captured
 
     def computer_move(self):
+        """Selects, executes, and announces the computer's move.
+
+        Handles resignation when `best_score < -9` or no move is found, detects
+        king capture (checkmate), and prints check warnings.
+
+        Returns:
+            bool: True if the game continues; False if the computer concedes or mates.
+        """
         best_move, best_score, player_king_pos = self.find_best_move()
 
         if best_score < -9 or best_move is None:
@@ -344,13 +466,28 @@ class RetroChessFull:
         return True
 
     def clear_playfield(self):
+        """Resets the 10x10 board array and fills all playable squares with EMPTY."""
         self.board = [[0] * 10 for _ in range(10)]
         for x in range(1, 9):
             for y in range(1, 9):
                 self.board[x][y] = EMPTY
 
     def set_fen(self, fen):
-        """Стандартная ориентация: белые > 0 снизу, чёрные < 0 сверху."""
+        """Loads a board position from a Forsyth-Edwards Notation (FEN) string.
+
+        Uses standard orientation where White pieces (> 0) start at the bottom
+        (ranks 1–2) and Black pieces (< 0) start at the top (ranks 7–8).
+
+        Args:
+            fen (str): FEN string containing piece placement and optional active color.
+
+        Returns:
+            str: Active side to move ('w' or 'b', defaults to 'w' if omitted in FEN).
+
+        Raises:
+            ValueError: If the active color, king count, rank count, rank width,
+                piece character, or pawn placement on rank 1/8 is invalid.
+        """
         fen_map = {
             "P": PAWN,
             "N": KNIGHT,
@@ -400,7 +537,18 @@ class RetroChessFull:
         return parts[1] if len(parts) > 1 else "w"
 
     def apply_uci_move(self, move):
-        """Применяет UCI-ход в стандартной ориентации (рокировка, э.п., превращение)."""
+        """Applies a UCI-formatted move (e.g., 'e2e4', 'e7e8q') in standard orientation.
+
+        Handles castling (2-file king moves), en passant captures, explicit
+        promotion suffixes, and default queen promotions on ranks 1 and 8.
+
+        Args:
+            move (str): Move string in UCI coordinate notation.
+
+        Raises:
+            ValueError: If the move string is shorter than 4 characters or contains
+                out-of-bounds board coordinates.
+        """
         move = move.strip().lower()
         if len(move) < 4:
             raise ValueError("invalid UCI move")
@@ -441,6 +589,14 @@ class RetroChessFull:
             self.board[x2][y2] = -QUEEN
 
     def parse_square(self, s):
+        """Parses an algebraic square name (e.g., 'E4') into 1-based (file, rank) indices.
+
+        Args:
+            s (str): Two-character square coordinate string (file A–H, rank 1–8).
+
+        Returns:
+            tuple[int, int] | None: `(col, row)` tuple in range 1..8, or None if invalid.
+        """
         if len(s) != 2:
             return None
         col = ord(s[0].upper()) - 64
@@ -452,6 +608,18 @@ class RetroChessFull:
         return col, row
 
     def handle_castling(self, side):
+        """Attempts to execute kingside ('K') or queenside ('Q') castling on rank 1.
+
+        Supports both White orientation (King on E1) and rotated Black orientation
+        (King on D1) without checking intermediate square attacks.
+
+        Args:
+            side (str): Castling side indicator ('K' or 'Q').
+
+        Returns:
+            bool: True if the King and Rook were in their initial positions and
+                castling was performed; False otherwise.
+        """
         if side == "K" and self.board[5][1] == KING and self.board[8][1] == ROOK:
             self.board[5][1], self.board[8][1] = EMPTY, EMPTY
             self.board[7][1], self.board[6][1] = KING, ROOK
@@ -471,6 +639,12 @@ class RetroChessFull:
         return False
 
     def human_move(self):
+        """Prompts the human player for a move or special command and updates the board.
+
+        Processes special commands ('EXIT', 'I', 'L', 'X', 'S', 'M', 'K', 'Q') as
+        well as coordinate moves (e.g., 'E2 E4' or 'E2-E4'), including en passant
+        captures and interactive pawn promotion on rank 8.
+        """
         while True:
             cmd = input(f"ХОД {self.player_name} (E2 E4 или K, Q, X, S, M, L, I, EXIT): ").strip().upper()
             if cmd == "EXIT":
@@ -556,6 +730,7 @@ class RetroChessFull:
             return
 
     def play(self):
+        """Runs the main interactive game loop until checkmate, resignation, or Ctrl+C."""
         if not self.player_white:
             self.print_board()
             if not self.computer_move():
